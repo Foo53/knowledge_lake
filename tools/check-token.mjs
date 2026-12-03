@@ -5,7 +5,13 @@
 import https from 'https';
 import { execSync } from 'child_process';
 
-const target = process.argv[2] || 'Foo53/knowledge_lake_data';
+const arg = process.argv[2] || '';
+if (/^(github_pat_|ghp_)/.test(arg)) {
+  console.error('⚠ トークンは引数に書かないでください（コマンド履歴や画面に残ります）。クリップボードから読み込みます。');
+  console.error('  書いてしまったトークンは GitHub で削除して作り直してください。');
+  process.exit(1);
+}
+const target = arg || 'Foo53/knowledge_lake_data';
 let token = process.env.GH_TOKEN;
 if (!token) {
   try {
