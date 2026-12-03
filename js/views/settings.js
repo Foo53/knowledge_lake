@@ -1,0 +1,76 @@
+// 設定画面：データリポジトリとトークン
+import { esc, $, toast } from '../util.js';
+import { getSettings, saveSettings, backend, clearCache } from '../store.js';
+
+const isLocalHost = () => ['localhost', '127.0.0.1'].includes(location.hostname);
+
+export function renderSettings(root) {
+  const s = getSettings();
+  root.innerHTML = `
+    <section class="form">
+      <h1>設定</h1>
+      ${
+        isLocalHost()
+          ? `<fieldset class="seg-radio">
+              <legend>データの取得元</legend>
+              <label><input type="radio" name="source" value="github" ${s.source !== 'local' ? 'checked' : ''}> GitHub</label>
+              <label><input type="radio" name="source" value="local" ${s.source === 'local' ? 'checked' : ''}> ローカル（開発用・隣のフォルダ）</label>
+            </fieldset>`
+          : ''
+      }
+      <div id="gh">
+        <label>GitHub ユーザー名<input id="owner" value="${esc(s.owner)}" autocomplete="off"></label>
+        <label>データリポジトリ名<input id="repo" value="${esc(s.repo)}" autocomplete="off"></label>
+        <label>ブランチ<input id="branch" value="${esc(s.branch)}" autocomplete="off"></label>
+        <label>アクセストークン（fine-grained）
+          <input id="token" type="password" value="${esc(s.token)}" autocomplete="off" placeholder="github_pat_...">
+        </label>
+        <p class="muted small">
+          GitHub → Settings → Developer settings → Fine-grained tokens で作成。<br>
+          Repository access: データリポジトリのみ ／ Permissions: Contents を Read and write。<br>
+          トークンはこの端末の中にだけ保存されます。端末をなくしたら GitHub で失効させてください。
+        </p>
+      </div>
+      <button class="primary" id="save">保存して接続テスト</button>
+      <p id="result" class="muted"></p>
+      <hr>
+      <button id="clear">表示用キャッシュを削除</button>
+    </section>`;
+
+  const ghBox = $('#gh', root);
+  const syncSource = () => {
+    const r = root.querySelector('input[name=source]:checked');
+    ghBox.hidden = Boolean(r && r.value === 'local');
+  };
+  root.querySelectorAll('input[name=source]').forEach((r) => r.addEventListener('change', syncSource));
+  syncSource();
+
+  $('#save', root).addEventListener('click', async () => {
+    const r = root.querySelector('input[name=source]:checked');
+    const next = {
+      source: r ? r.value : 'github',
+      owner: $('#owner', root).value.trim(),
+      repo: $('#repo', root).value.trim(),
+      branch: $('#branch', root).value.trim() || 'main',
+      token: $('#token', root).value.trim(),
+    };
+    saveSettings(next);
+    clearCache();
+    const out = $('#result', root);
+    out.textContent = '接続を確認しています…';
+    try {
+      await backend(next).test();
+      out.textContent = '接続できました。';
+      toast('保存しました', 'ok');
+      document.dispatchEvent(new CustomEvent('kl:settings'));
+    } catch (e) {
+      out.textContent = `接続できません: ${e.message}`;
+      toast('接続できません', 'error');
+    }
+  });
+
+  $('#clear', root).addEventListener('click', () => {
+    clearCache();
+    toast('キャッシュを削除しました');
+  });
+}

@@ -1,0 +1,7 @@
+# 参考資料（データ側リポジトリの seed/ にコピー済み。公開リポジトリには入れない）
+doc/
+
+# 一時ファイル
+tmp-*
+node_modules/
+.claude/settings.local.json
