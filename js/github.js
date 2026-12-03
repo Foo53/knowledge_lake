@@ -82,6 +82,32 @@ export class GitHubBackend {
     await this.req(`/repos/${encodeURIComponent(this.owner)}/${encodeURIComponent(this.repo)}`);
     await this.list('inbox');
   }
+
+  // 接続できないときの原因調べ：トークンの種類・持ち主・見えるリポジトリを返す
+  async diagnose() {
+    const t = this.token;
+    const out = {
+      tokenKind: t.startsWith('github_pat_') ? 'fine-grained' : t.startsWith('ghp_') ? 'classic' : '不明な形式',
+      tokenLength: t.length,
+      login: null,
+      repos: null,
+      notes: [],
+    };
+    if (/\s/.test(t)) out.notes.push('トークンに空白・改行が含まれています');
+    try {
+      out.login = (await (await this.req('/user')).json()).login;
+    } catch (e) {
+      out.notes.push(`トークンの持ち主を取得できません: ${e.message}`);
+      return out;
+    }
+    try {
+      const res = await this.req('/user/repos?per_page=100&sort=updated');
+      out.repos = (await res.json()).map((r) => `${r.full_name}${r.private ? '（非公開）' : ''}`);
+    } catch (e) {
+      out.notes.push(`見えるリポジトリを取得できません: ${e.message}`);
+    }
+    return out;
+  }
 }
 
 // 開発用：tools/dev-server.mjs 経由で隣のフォルダ ../knowledge_lake_data を読み書きする

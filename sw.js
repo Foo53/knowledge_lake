@@ -1,6 +1,7 @@
 // Service Worker：アプリ本体をキャッシュしてオフラインでも開けるようにする。
-// データ（api.github.com）はキャッシュしない。アプリを更新したら VERSION を上げる。
-const VERSION = 'kl-v1';
+// ネットワーク優先（更新がすぐ反映される）。通信できないときだけキャッシュを使う。
+// データ（api.github.com）はキャッシュしない。
+const VERSION = 'kl-v2';
 const SHELL = [
   './',
   './index.html',
@@ -38,20 +39,20 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/__data/')) return;
 
-  // 共有メニューからの起動（?url=... 付き）も同じ index.html を返す
-  const key = req.mode === 'navigate' ? './index.html' : req;
-
+  const nav = req.mode === 'navigate';
   e.respondWith(
-    caches.open(VERSION).then(async (cache) => {
-      const cached = await cache.match(key, { ignoreSearch: req.mode === 'navigate' });
-      const network = fetch(req)
-        .then((res) => {
-          if (res.ok && req.mode !== 'navigate') cache.put(req, res.clone());
-          if (res.ok && req.mode === 'navigate' && !url.search) cache.put('./index.html', res.clone());
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
-    })
+    (async () => {
+      const cache = await caches.open(VERSION);
+      try {
+        const res = await fetch(req, { cache: 'no-cache' });
+        // 共有メニューからの起動（?url=... 付き）は index.html として保存しない
+        if (res.ok && !(nav && url.search)) cache.put(nav ? './index.html' : req, res.clone());
+        return res;
+      } catch (err) {
+        const cached = await cache.match(nav ? './index.html' : req, { ignoreSearch: nav });
+        if (cached) return cached;
+        throw err;
+      }
+    })()
   );
 });

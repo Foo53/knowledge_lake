@@ -66,6 +66,24 @@ export function renderSettings(root) {
     } catch (e) {
       out.textContent = `接続できません: ${e.message}`;
       toast('接続できません', 'error');
+      const b = backend(next);
+      if (b.diagnose) {
+        const d = await b.diagnose().catch((err) => ({ notes: [err.message] }));
+        const target = `${next.owner}/${next.repo}`.toLowerCase();
+        const sees = (d.repos || []).some((r) => r.toLowerCase().startsWith(target + '（') || r.toLowerCase() === target);
+        out.innerHTML = `接続できません: ${esc(e.message)}
+          <div class="diag">
+            <strong>診断</strong>
+            <ul>
+              <li>トークンの種類: ${esc(d.tokenKind || '?')}（${esc(d.tokenLength || '?')} 文字）</li>
+              <li>トークンの持ち主: ${esc(d.login || '取得できず')}</li>
+              <li>接続先: ${esc(next.owner)}/${esc(next.repo)}（ブランチ ${esc(next.branch)}）</li>
+              ${d.repos ? `<li>このトークンで見えるリポジトリ（${d.repos.length} 件）: ${esc(d.repos.join(', ') || 'なし')}</li>` : ''}
+              ${d.repos ? `<li>${sees ? '接続先はトークンから見えています' : '<b>接続先がトークンの対象に入っていません</b>'}</li>` : ''}
+              ${(d.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}
+            </ul>
+          </div>`;
+      }
     }
   });
 
