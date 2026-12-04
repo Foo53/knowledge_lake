@@ -19,7 +19,7 @@
 ## 作業の流れ
 
 1. `npm run dev`（dev-server）を起動しておく。
-2. `node tools/visual/source.mjs <id>` で材料を見る（本文の節・`data-src`・リンク先の一言説明）。候補の一覧は `--tier1`。
+2. `node tools/visual/source.mjs <id>` で材料を見る（本文の節・`data-src`・リンク先の一言説明）。候補の一覧は `--tier1`、本文が変わって作り直しが要る図解は `--stale`（データ側の `/kb-update` が更新のたびに使う）。
 3. `visual/<id>.html` を書く（下の形式）。
 4. `node tools/visual/check.mjs <id> --shots` で検査し、画像（`tmp-shots/visual-check/`）を見て直す。NG が無くなるまで繰り返す。
 5. 全部できたら `node tools/visual/manifest.mjs`。
