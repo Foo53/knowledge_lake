@@ -3,7 +3,7 @@ import { GitHubBackend, LocalBackend } from './github.js';
 
 const K = { settings: 'kl.settings', index: 'kl.index', queue: 'kl.queue' };
 
-export const DEFAULT_SETTINGS = { source: 'github', owner: 'Foo53', repo: 'knowledge_lake_data', branch: 'main', token: '' };
+export const DEFAULT_SETTINGS = { source: 'github', owner: 'Foo53', repo: 'knowledge_lake_data', branch: 'main', token: '', kbPath: 'knowledge-base' };
 
 const load = (key, fallback) => {
   try {

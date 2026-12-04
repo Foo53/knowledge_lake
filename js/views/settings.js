@@ -1,10 +1,12 @@
 // 設定画面：データリポジトリとトークン
 import { esc, $, toast } from '../util.js';
 import { getSettings, saveSettings, backend, clearCache } from '../store.js';
+import { clearKbCache } from '../kb/repository.js';
+import { safeRelPath } from '../kb/core.js';
 
 const isLocalHost = () => ['localhost', '127.0.0.1'].includes(location.hostname);
 
-export function renderSettings(root) {
+export function renderSettings(root, app) {
   const s = getSettings();
   root.innerHTML = `
     <section class="form">
@@ -31,8 +33,19 @@ export function renderSettings(root) {
           トークンはこの端末の中にだけ保存されます。端末をなくしたら GitHub で失効させてください。
         </p>
       </div>
+      <label>ナレッジのフォルダ（データリポジトリ内のパス）
+        <input id="kbPath" value="${esc(s.kbPath)}" autocomplete="off" placeholder="knowledge-base">
+      </label>
+      <p class="muted small">ここにある index.json と Markdown を読み取りだけで表示します（書き込みはしません）。空欄はリポジトリの直下。
+        ローカルでは dev-server の <code>--data &lt;フォルダ&gt;</code> または環境変数 <code>KL_DATA_DIR</code> でデータリポジトリの場所も変えられます。</p>
       <button class="primary" id="save">保存して接続テスト</button>
       <p id="result" class="muted"></p>
+      <hr>
+      <h2>表示</h2>
+      <p class="muted small">グラフの発光と UI の発光は別々に調整できます。細かい調整は知識グラフ画面の「表示設定」から。</p>
+      <div class="seg-radio" style="padding:8px 12px">
+        ${[['soft', 'Soft'], ['balanced', 'Balanced（既定）'], ['cinematic', 'Cinematic'], ['lowPower', '省電力']].map(([k, l]) => `<label><input type="radio" name="look" value="${k}" ${app && app.prefs.preset === k ? 'checked' : ''}> ${l}</label>`).join('')}
+      </div>
       <hr>
       <button id="clear">表示用キャッシュを削除</button>
     </section>`;
@@ -53,14 +66,25 @@ export function renderSettings(root) {
       repo: $('#repo', root).value.trim(),
       branch: $('#branch', root).value.trim() || 'main',
       token: $('#token', root).value.trim(),
+      kbPath: $('#kbPath', root).value.trim(),
     };
+    if (next.kbPath && !safeRelPath(next.kbPath)) {
+      $('#result', root).textContent = 'ナレッジのフォルダは、データリポジトリの中を指すパスにしてください（.. は使えません）。';
+      return;
+    }
     saveSettings(next);
     clearCache();
     const out = $('#result', root);
     out.textContent = '接続を確認しています…';
     try {
       await backend(next).test();
-      out.textContent = '接続できました。';
+      const kb = safeRelPath(next.kbPath);
+      try {
+        await backend(next).getText((kb ? kb + '/' : '') + 'index.json');
+        out.textContent = '接続できました。ナレッジの index.json も見つかりました。';
+      } catch (err) {
+        out.textContent = `接続できました。ただし ${kb ? kb + '/' : ''}index.json が見つかりません（${err.message}）。`;
+      }
       toast('保存しました', 'ok');
       document.dispatchEvent(new CustomEvent('kl:settings'));
     } catch (e) {
@@ -87,8 +111,18 @@ export function renderSettings(root) {
     }
   });
 
+  root.querySelectorAll('input[name=look]').forEach((r) =>
+    r.addEventListener('change', () => {
+      if (app) {
+        app.setPreset(r.value);
+        toast('表示設定を変更しました', 'ok');
+      }
+    })
+  );
+
   $('#clear', root).addEventListener('click', () => {
     clearCache();
+    clearKbCache();
     toast('キャッシュを削除しました');
   });
 }

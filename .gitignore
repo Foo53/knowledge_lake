@@ -5,3 +5,6 @@ doc/
 tmp-*
 node_modules/
 .claude/settings.local.json
+
+# 仕様書パッケージ（実項目名を含むためローカルのみ）
+*.zip

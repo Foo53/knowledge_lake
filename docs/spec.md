@@ -1,5 +1,7 @@
 # knowledge_lake 仕様書 v0.2
 
+> **v2 刷新（2026-12-05）**：閲覧の中心をナレッジベース（`knowledge-base/`）に移し、知識グラフ・一覧・分析などを追加した。決定事項と検証結果は [implementation-notes.md](implementation-notes.md)。以下は P1 時点の仕様で、ノート（/ingest）と受け箱の部分は引き続き有効。
+
 SNS などで見つけた AI 技術系の情報を URL だけ素早くメモし、家で Claude Code に
 要約・分類・重複統合・関連付けをさせて、ブラウザ（PC / Android）で閲覧するツール。
 

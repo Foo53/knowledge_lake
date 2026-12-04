@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0d1017">
+  <meta name="theme-color" content="#050D14">
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'self'; form-action 'self'">
-  <title>knowledge_lake</title>
+  <title>Knowledge Lake</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -15,15 +15,56 @@
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#/">knowledge<span>_lake</span></a>
-    <nav class="nav">
-      <a href="#/" data-nav="list">一覧</a>
-      <a href="#/add" data-nav="add">追加</a>
-      <a href="#/settings" data-nav="settings">設定</a>
+  <a class="skip" href="#view">本文へ移動</a>
+  <div class="shell" id="shell">
+    <header class="top">
+      <button class="icon-btn side-toggle" id="sideToggle" type="button" aria-label="メニューを開閉" aria-controls="side" aria-expanded="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <a class="brand" href="#/galaxy" title="知識グラフ（ホーム）へ">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="9"/><circle cx="20" cy="20" r="3" class="core"/><path d="M4 20h6M30 20h6M20 4v6M20 30v6"/></svg>
+        <span class="brand-text"><strong>KNOWLEDGE LAKE</strong><small>KNOWLEDGE INTELLIGENCE SYSTEM</small></span>
+      </a>
+      <div class="qbox" id="qbox" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="q" type="search" placeholder="ナレッジを検索（名前・説明・タグ・本文）" aria-label="ナレッジを検索" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qList" aria-autocomplete="list">
+        <button class="q-clear" id="qClear" type="button" aria-label="検索語を消す" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+        <kbd title="Ctrl+K でも移動できます">/</kbd>
+        <div class="q-pop" id="qPop" hidden><div class="q-head" id="qHead"></div><ul class="q-list" id="qList" role="listbox" aria-label="検索候補"></ul>
+          <div class="q-foot"><span>↑↓ 選ぶ</span><span>Enter 開く</span><span>Esc 閉じる</span><span class="grow"></span><span>入力した語で今の画面も絞り込みます</span></div></div>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </header>
+    <nav class="side" id="side" aria-label="主要ビュー">
+      <div class="side-head">EXPLORE</div>
+      <ul class="side-nav">
+        <li><a data-view="galaxy" href="#/galaxy"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.4"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="7" r="1.6"/><circle cx="6" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/><path d="M10.2 10.6 6.3 7.1M13.8 10.8l3.8-2.8M10.4 13.6l-3.2 3.1M13.7 13.6l3.1 3.2"/></svg><span class="nv"><span>知識グラフ</span><small>関係を星図でたどる</small></span></a></li>
+        <li><a data-view="library" href="#/library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="nv"><span>ナレッジ一覧</span><small>表で探す・並べ替える</small></span></a></li>
+        <li><a data-view="discover" href="#/discover"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span class="nv"><span>発見</span><small>評価上位・関係なし など</small></span></a></li>
+        <li><a data-view="analytics" href="#/analytics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11M10 19V5M15 19v-6M20 19V8"/></svg><span class="nv"><span>分析</span><small>分類・評価の傾向</small></span></a></li>
+        <li><a data-view="timeline" href="#/timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg><span class="nv"><span>更新履歴</span><small>追加・更新の記録</small></span></a></li>
+      </ul>
+      <div class="side-head"><span>分類</span><span class="num" id="genreCount"></span></div>
+      <ul class="genre-list" id="genreList" aria-label="分類で絞り込み"></ul>
+      <div class="side-head">その他</div>
+      <ul class="side-nav minor">
+        <li><a data-view="workflows" href="#/workflows"><span>ワークフロー（手順書）</span></a></li>
+        <li><a data-view="notes" href="#/notes"><span>受け箱ノート（/ingest）</span></a></li>
+        <li><a data-view="add" href="#/add"><span>URL を追加</span></a></li>
+        <li><a data-view="settings" href="#/settings"><span>設定</span></a></li>
+      </ul>
     </nav>
-  </header>
-  <main id="app" class="container"></main>
+    <main id="view" class="view" tabindex="-1"></main>
+    <aside id="inspector" class="inspector" aria-label="選択した項目の詳細"><div class="insp-resizer" id="inspResizer" role="separator" aria-orientation="vertical" aria-label="詳細パネルの幅（左右キーで変更、ダブルクリックで元に戻す）" tabindex="0"></div><div class="insp-body" id="inspBody"></div></aside>
+    <nav class="bottom-nav" aria-label="主要ビュー（モバイル）">
+      <a data-view="galaxy" href="#/galaxy"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg><span>グラフ</span></a>
+      <a data-view="library" href="#/library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>一覧</span></a>
+      <button type="button" id="searchBtnMobile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>検索</span></button>
+      <a data-view="discover" href="#/discover"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span>発見</span></a>
+      <button type="button" id="moreBtn" aria-controls="side"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>その他</span></button>
+    </nav>
+  </div>
+  <div id="dialogRoot"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

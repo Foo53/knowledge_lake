@@ -49,14 +49,14 @@ function relatedItem(r) {
 export function renderDetail(root, id) {
   const n = noteById(id);
   if (!n) {
-    root.innerHTML = `<div class="empty">ノートが見つかりません（${esc(id)}）<br><a href="#/">一覧へ戻る</a></div>`;
+    root.innerHTML = `<div class="empty">ノートが見つかりません（${esc(id)}）<br><a href="#/notes">ノート一覧へ戻る</a></div>`;
     return;
   }
   const g = data.genreMap.get(n.genre);
   const related = (n.related || []).map(relatedItem).filter(Boolean);
   root.innerHTML = `
     <article class="detail">
-      <a class="back" href="#/" data-back>← 一覧</a>
+      <a class="back" href="#/notes" data-back>← ノート一覧</a>
       <h1>${esc(n.title)}</h1>
       <p class="lead">${esc(n.oneliner)}</p>
       <div class="meta">

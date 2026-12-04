@@ -1,7 +1,7 @@
 // Service Worker：アプリ本体をキャッシュしてオフラインでも開けるようにする。
 // ネットワーク優先（更新がすぐ反映される）。通信できないときだけキャッシュを使う。
 // データ（api.github.com）はキャッシュしない。
-const VERSION = 'kl-v2';
+const VERSION = 'kl-v4';
 const SHELL = [
   './',
   './index.html',
@@ -11,6 +11,23 @@ const SHELL = [
   './js/util.js',
   './js/github.js',
   './js/store.js',
+  './js/state.js',
+  './js/kb/core.js',
+  './js/kb/genres.js',
+  './js/kb/model.js',
+  './js/kb/repository.js',
+  './js/kb/search.js',
+  './js/kb/digest.js',
+  './js/graph/layout.js',
+  './js/graph/renderer.js',
+  './js/views/galaxy.js',
+  './js/views/library.js',
+  './js/views/inspector.js',
+  './js/views/search.js',
+  './js/views/filters.js',
+  './js/views/analytics.js',
+  './js/views/timeline.js',
+  './js/views/workflows.js',
   './js/views/list.js',
   './js/views/detail.js',
   './js/views/add.js',

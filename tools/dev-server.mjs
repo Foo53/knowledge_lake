@@ -1,5 +1,6 @@
 // ローカル確認用サーバー（PC 内だけで使う）。
-//   node tools/dev-server.mjs [port]
+//   node tools/dev-server.mjs [port] [--data <データフォルダ>]
+//   データフォルダは引数 --data か環境変数 KL_DATA_DIR で変えられる（既定は隣の ../knowledge_lake_data）。
 // アプリを http://localhost:5173/ で配信し、/__data/ で隣のフォルダ ../knowledge_lake_data を読み書きする。
 // 設定画面で「ローカル（開発用）」を選ぶと、トークン無しで手元のデータを表示できる。
 import http from 'http';
@@ -8,8 +9,10 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DATA = path.resolve(APP, '..', 'knowledge_lake_data');
-const PORT = Number(process.argv[2]) || 5173;
+const argv = process.argv.slice(2);
+const dataAt = argv.indexOf('--data');
+const DATA = path.resolve(dataAt >= 0 && argv[dataAt + 1] ? argv[dataAt + 1] : process.env.KL_DATA_DIR || path.join(APP, '..', 'knowledge_lake_data'));
+const PORT = Number(argv.filter((a, i) => dataAt < 0 || (i !== dataAt && i !== dataAt + 1))[0]) || 5173;
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -24,7 +27,13 @@ const TYPES = {
 
 // base の外に出るパスは拒否する
 function safeJoin(base, rel) {
-  const full = path.resolve(base, '.' + path.sep + decodeURIComponent(rel));
+  let dec;
+  try {
+    dec = decodeURIComponent(rel);
+  } catch (e) {
+    return null;
+  }
+  const full = path.resolve(base, '.' + path.sep + dec);
   return full === base || full.startsWith(base + path.sep) ? full : null;
 }
 
