@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>図解の確認</title>
+<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/visual.css">
+<style>
+  html, body { height: auto; overflow: auto; }
+  body { padding: 16px; }
+  #frame { margin: 0 auto; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  #report { font: 12px var(--mono); color: var(--muted); white-space: pre-wrap; margin: 12px auto; }
+</style>
+</head>
+<body>
+<!-- dev-server で開く：/tools/visual/preview.html?id=<ID>&w=<詳細パネルの中身の幅 px> -->
+<div id="frame"></div>
+<div id="report"></div>
+<script type="module" src="preview.js"></script>
+</body>
+</html>

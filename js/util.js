@@ -66,3 +66,36 @@ export function hostOf(url) {
     return url;
   }
 }
+
+// コードブロックを 1 行ずつの要素に分ける。狭い画面でも横スクロールせずに折り返して読めるようにするため。
+// 折り返した続きは行頭の字下げ + 2 文字ぶん下げる（CSS の .code-ln と --i）。
+// 改行文字は各行の末尾に残すので、textContent（コピー）は元のコードと同じになる。
+// 木構造の図（├── など）は枝の記号の後ろを字下げの位置にする。
+export function splitCodeLines(root) {
+  root.querySelectorAll('pre').forEach((pre) => {
+    const host = pre.querySelector('code') || pre;
+    const text = host.textContent;
+    if (host.querySelector('.code-ln')) return;
+    // 改行をまたぐ子要素（色付けなど）があると行に分けられない
+    if ([...host.children].some((c) => c.textContent.indexOf('\n') >= 0)) return;
+    const lines = [[]];
+    [...host.childNodes].forEach((n) => {
+      if (n.nodeType !== 3) return lines[lines.length - 1].push(n);
+      n.nodeValue.split('\n').forEach((part, i) => {
+        if (i > 0) lines.push([]);
+        if (part) lines[lines.length - 1].push(document.createTextNode(part));
+      });
+    });
+    if (!lines[lines.length - 1].length) lines.pop();
+    host.textContent = '';
+    lines.forEach((nodes, i) => {
+      const ln = document.createElement('span');
+      ln.className = 'code-ln';
+      const indent = (nodes[0] && nodes[0].nodeType === 3 ? nodes[0].nodeValue.match(/^[ │├└─]*/)[0].length : 0);
+      if (indent) ln.style.setProperty('--i', Math.min(indent, 24));
+      nodes.forEach((n) => ln.appendChild(n));
+      if (i < lines.length - 1 || /\n$/.test(text)) ln.appendChild(document.createTextNode('\n'));
+      host.appendChild(ln);
+    });
+  });
+}

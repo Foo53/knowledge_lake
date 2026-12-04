@@ -2,10 +2,11 @@
 // 冒頭に一言説明・使いどころ（本文から抜粋）を置き、関係と本文はタブに分ける。選択が無いときは「はじめかた」を出す。
 import { marked } from '../../vendor/marked.esm.js';
 import DOMPurify from '../../vendor/purify.es.mjs';
-import { esc, toast } from '../util.js';
+import { esc, toast, splitCodeLines } from '../util.js';
 import { SCORE_LABELS } from '../kb/genres.js';
 import { joinRel } from '../kb/core.js';
 import { digest, extractSteps } from '../kb/digest.js';
+import { tabBody, hydrateBody } from './body.js';
 
 marked.setOptions({ gfm: true, breaks: false });
 
@@ -89,6 +90,7 @@ export function renderMarkdown(md, entry, app) {
       a.replaceWith(span);
     }
   });
+  splitCodeLines(wrap);
   wrap.querySelectorAll('pre').forEach((pre) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -225,15 +227,6 @@ function tabRelations(app, e, rels) {
       <ul class="rel-list">${relRows(app, e, groups.get(k), true)}</ul></section>`).join('')}`;
 }
 
-function tabBody(app, e, sec, ext) {
-  const m = app.model;
-  return `${ext.length ? `<section><h3>出典・外部リンク <small>${ext.length} 件</small></h3><ul class="sources">${ext.slice(0, 12).map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.text || x.url)}</a>${x.label ? ` <span class="small muted">${esc(x.label)}</span>` : ''}</li>`).join('')}</ul></section>` : ''}
-    <section><h3>本文 <small>${sec ? `${esc(e.file)} : ${sec.start + 1}–${sec.end} 行` : ''}</small>
-      ${sec ? '<button class="btn sm ghost" type="button" data-act="copy-md">Markdown をコピー</button>' : ''}</h3>
-      ${sec ? `<div class="body-md">${renderMarkdown(sec.markdown, e, app)}</div>` : `<p class="small muted">${m.sections.size ? '本文の節が見つかりません（file / anchor を確認してください）。' : '本文を読み込み中です…'}</p>`}
-    </section>`;
-}
-
 export function renderInspector(el, app) {
   const s = app.state;
   const e = s.sel ? app.entry(s.sel) : null;
@@ -275,6 +268,7 @@ export function renderInspector(el, app) {
     <div class="tab-panel" id="ipanel" role="tabpanel" aria-labelledby="itab-${tab}">${panel}</div>
   </div>`;
   bind(el, app, e, sec);
+  if (tab === 'body') hydrateBody(el, app, e, sec);
 }
 
 function bind(el, app, e, sec) {
@@ -332,6 +326,14 @@ function bind(el, app, e, sec) {
     else if (act === 'copy-id') copy(e.id, 'ID ');
     else if (act === 'copy-link') copy(location.href, 'リンク');
     else if (act === 'copy-md' && sec) copy(sec.markdown, 'Markdown ');
+    else if (act === 'body-mode') {
+      app.prefs.bodyMode = b.dataset.mode;
+      app.savePrefs();
+      renderInspector(el, app);
+    } else if (act === 'body-stale') {
+      app.prefs.bodyStaleOk = e.id;
+      renderInspector(el, app);
+    }
   };
   // タブは ←→ で移動
   el.onkeydown = (ev) => {

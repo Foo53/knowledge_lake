@@ -153,7 +153,8 @@ export function extractSections(text, entriesOfFile) {
   for (const e of entriesOfFile) {
     const h = bySlug.get(e.anchor);
     if (!h) continue;
-    let end = h.end;
+    // ファイルに項目が 1 つだけなら、その後ろの内容（項目見出しより上位の「## 手順」など）もすべてその項目の本文
+    let end = entriesOfFile.length === 1 ? lines.length : h.end;
     // 末尾の区切り線と空行は落とす
     while (end > h.line + 1 && /^\s*(---+)?\s*$/.test(lines[end - 1])) end--;
     out.set(e.id, { start: h.line, end, markdown: lines.slice(h.line, end).join('\n') });

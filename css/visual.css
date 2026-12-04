@@ -1,0 +1,167 @@
+/* 本文の図解（.vx）。手作業の図解（データ側 visual/*.html）と、本文 Markdown の自動整形の両方で使う。
+   部品名はすべて vx- で始め、詳細パネルの既存の部品と衝突させない。幅はパネルの幅で決まるのでコンテナクエリを使う。 */
+.vx {
+  --vx-accent-bg: rgba(121, 201, 214, 0.11);
+  --vx-good-bg: rgba(120, 212, 177, 0.11);
+  --vx-warn-bg: rgba(230, 190, 130, 0.11);
+  --vx-bad-bg: rgba(233, 154, 169, 0.11);
+  --vx-code-bg: #061017;
+  container-type: inline-size;
+  font-size: 14px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.vx p { margin: 6px 0; }
+.vx ul, .vx ol { margin: 6px 0; padding-left: 1.3em; }
+.vx li { margin: 3px 0; }
+.vx li::marker { color: var(--faint); }
+.vx strong, .vx b { color: var(--text); font-weight: 600; }
+.vx a { color: var(--accent); text-underline-offset: 2px; }
+.vx a[data-sel] { text-decoration: underline dotted; }
+.vx mark { background: var(--vx-warn-bg); color: var(--warn); padding: 0 3px; border-radius: 3px; }
+.vx code { font-family: var(--mono); font-size: 0.88em; background: var(--vx-code-bg); border: 1px solid var(--line-soft); padding: 0 4px; border-radius: 4px; }
+.vx pre { position: relative; background: var(--vx-code-bg); border: 1px solid var(--line-soft); border-radius: 8px; padding: 10px 12px; overflow-x: auto; font: 12px/1.65 var(--mono); margin: 8px 0; overflow-wrap: normal; }
+.vx pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.vx pre .c { color: var(--faint); }
+.vx pre:has(.copy-code) { padding-top: 34px; }
+.vx pre .copy-code { position: absolute; top: 5px; right: 6px; }
+.vx .muted { color: var(--muted); }
+.vx .small { font-size: 12.5px; }
+
+/* 見出し */
+.vx h2 { font-size: 15.5px; line-height: 1.5; margin: 30px 0 10px; padding-left: 10px; border-left: 3px solid var(--accent); font-weight: 600; }
+.vx > h2:first-child, .vx > .vx-glance + h2 { margin-top: 18px; }
+.vx h2 small, .vx h3 small { font-size: 12px; color: var(--faint); font-weight: 400; margin-left: 6px; }
+.vx h3 { font-size: 14px; margin: 18px 0 6px; font-weight: 600; }
+.vx h4 { font-size: 13.5px; margin: 14px 0 4px; color: var(--muted); }
+
+/* ひと目で */
+.vx-glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: 4px 0 0; border-top: 1px solid var(--line); }
+.vx-glance > div { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line-soft); }
+.vx-glance dt { font-size: 11.5px; color: var(--faint); }
+.vx-glance dd { margin: 0; font-weight: 600; line-height: 1.55; }
+.vx-glance dd small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.vx-glance .ng { color: var(--danger); }
+.vx-glance .ok { color: var(--good); }
+
+/* チップ */
+.vx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; padding: 0; list-style: none; }
+.vx-chips > li, .vx-chip { margin: 0; font-size: 12px; line-height: 1.5; border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; color: var(--muted); }
+
+/* 図 */
+.vx-fig { margin: 12px 0 6px; }
+.vx-fig svg { display: block; width: 100%; max-width: 540px; height: auto; }
+.vx-fig figcaption { font-size: 12px; color: var(--faint); margin-top: 6px; }
+.vx-split { display: grid; gap: 6px 26px; }
+@container (min-width: 760px) {
+  .vx-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .vx-split > .vx-fig { margin-top: 4px; }
+}
+.vx svg { width: 100%; height: auto; max-width: 540px; stroke: none; stroke-width: 1; flex: none; } /* アプリ全体のアイコン用の線（svg { stroke }）を打ち消す */
+.vx svg text { font-family: var(--font); fill: var(--text); font-size: 13px; stroke: none; }
+.vx svg .b { font-weight: 600; }
+.vx svg .s { font-size: 11.5px; fill: var(--muted); }
+.vx svg .f { font-size: 11px; fill: var(--faint); }
+.vx svg .m { font-family: var(--mono); font-size: 11.5px; }
+.vx svg .acc { fill: var(--accent); }
+.vx svg .gd { fill: var(--good); }
+.vx svg .wn { fill: var(--warn); }
+.vx svg .bd { fill: var(--danger); }
+.vx svg .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.vx svg .box.acc { fill: var(--vx-accent-bg); stroke: var(--accent); }
+.vx svg .box.good { fill: var(--vx-good-bg); stroke: var(--good); }
+.vx svg .box.warn { fill: var(--vx-warn-bg); stroke: var(--warn); }
+.vx svg .box.bad { fill: var(--vx-bad-bg); stroke: var(--danger); }
+.vx svg .dash { stroke-dasharray: 5 4; }
+.vx svg .grp { fill: none; stroke: var(--line); stroke-dasharray: 3 4; }
+.vx svg .ln { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.vx svg .ln.a { stroke: var(--accent); }
+.vx svg .ln.g { stroke: var(--good); }
+.vx svg .ln.r { stroke: var(--danger); }
+.vx svg .ln.thick { stroke-width: 4; }
+.vx svg .ah { fill: var(--muted); }
+.vx svg .ah.a { fill: var(--accent); }
+.vx svg .ah.g { fill: var(--good); }
+.vx svg .ah.r { fill: var(--danger); }
+.vx svg .num { fill: var(--elevated); stroke: var(--accent); }
+.vx svg .band { fill: var(--vx-accent-bg); stroke: var(--accent); }
+.vx svg .dot { fill: var(--muted); }
+.vx svg .sep { stroke: var(--line); stroke-dasharray: 2 4; }
+
+/* 手順（縦のタイムライン） */
+.vx-steps { list-style: none; padding: 0; margin: 10px 0; counter-reset: vxst; }
+.vx-steps > li { position: relative; padding: 0 0 14px 36px; margin: 0; counter-increment: vxst; }
+.vx-steps > li::before { content: counter(vxst); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); font: 12px/22px var(--mono); text-align: center; background: var(--elevated); }
+.vx-steps > li::after { content: ""; position: absolute; left: 12px; top: 28px; bottom: 2px; border-left: 1px dashed var(--line); }
+.vx-steps > li:last-child::after { display: none; }
+.vx-steps.zero { counter-reset: vxst -1; }
+.vx-steps > li.opt::before { border-style: dashed; color: var(--muted); border-color: var(--muted); }
+.vx-steps .t { font-weight: 600; display: block; }
+.vx-tag { font-size: 11.5px; font-weight: 400; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; margin-left: 5px; white-space: nowrap; }
+
+/* 依頼文の例 */
+.vx-say { border-left: 2px solid var(--accent); background: var(--vx-accent-bg); padding: 4px 12px; margin: 6px 0; border-radius: 0 6px 6px 0; }
+.vx-say::before { content: "依頼文の例"; display: block; font-size: 11px; color: var(--accent); }
+
+/* 注意・補足 */
+.vx-note { border-left: 3px solid var(--warn); background: var(--vx-warn-bg); padding: 8px 12px; margin: 10px 0; border-radius: 0 6px 6px 0; }
+.vx-note.bad { border-color: var(--danger); background: var(--vx-bad-bg); }
+.vx-note.info { border-color: var(--accent); background: var(--vx-accent-bg); }
+.vx-note > b:first-child { display: block; font-size: 12.5px; color: var(--warn); }
+.vx-note.bad > b:first-child { color: var(--danger); }
+.vx-note.info > b:first-child { color: var(--accent); }
+.vx-note ul { margin: 2px 0; }
+
+/* 良い点・弱い点 */
+.vx-pc { display: grid; gap: 2px 26px; }
+@container (min-width: 560px) { .vx-pc { grid-template-columns: 1fr 1fr; } }
+.vx-pc h3 { margin-top: 10px; }
+.vx-pc .plus h3 { color: var(--good); }
+.vx-pc .minus h3 { color: var(--danger); }
+.vx-pc ul { list-style: none; padding: 0; }
+.vx-pc li { padding-left: 18px; position: relative; }
+.vx-pc .plus li::before { content: "+"; position: absolute; left: 2px; color: var(--good); font-weight: 700; }
+.vx-pc .minus li::before { content: "−"; position: absolute; left: 2px; color: var(--danger); font-weight: 700; }
+
+/* 表 */
+.vx-wrap { overflow-x: auto; }
+.vx-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+.vx-tbl th, .vx-tbl td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line-soft); }
+.vx-tbl thead th { font-weight: 600; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.vx-tbl tbody th { font-weight: 600; }
+.vx-tbl tr.me th, .vx-tbl tr.me td { background: var(--vx-accent-bg); }
+.vx-tbl tr.me th { padding-left: 8px; }
+.vx-tbl.kv tbody th { width: 8.5em; color: var(--muted); font-weight: 400; font-size: 12.5px; }
+
+/* 対応表（状況 → 対処） */
+.vx-fix { list-style: none; padding: 0; margin: 8px 0; max-width: 720px; }
+.vx-fix > li { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1.25fr); gap: 8px; align-items: start; padding: 7px 0; border-bottom: 1px solid var(--line-soft); margin: 0; }
+.vx-fix > li > span:nth-child(2) { color: var(--faint); text-align: center; }
+.vx-fix .q { color: var(--muted); }
+@container (max-width: 420px) {
+  .vx-fix > li { grid-template-columns: 1fr; gap: 0; }
+  .vx-fix > li > span:nth-child(2) { display: none; }
+  .vx-fix .q::after { content: " →"; color: var(--faint); }
+}
+
+/* 評価 */
+.vx-scores { display: grid; grid-template-columns: max-content minmax(60px, 220px) 1.5em; gap: 4px 12px; align-items: center; margin: 8px 0 4px; font-size: 13px; }
+.vx-scores .bar { height: 7px; border-radius: 4px; background: var(--line-soft); overflow: hidden; }
+.vx-scores .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.vx-scores .bar i.v0 { width: 0; } .vx-scores .bar i.v1 { width: 20%; } .vx-scores .bar i.v2 { width: 40%; }
+.vx-scores .bar i.v3 { width: 60%; } .vx-scores .bar i.v4 { width: 80%; } .vx-scores .bar i.v5 { width: 100%; }
+.vx-scores .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* 補足（開閉） */
+.vx details.vx-more { border-top: 1px solid var(--line-soft); margin: 10px 0; }
+.vx details.vx-more > summary { cursor: pointer; padding: 7px 0; color: var(--muted); font-size: 13px; }
+.vx details.vx-more > summary:hover { color: var(--text); }
+.vx details.vx-more[open] > summary { color: var(--text); }
+.vx .vx-src li { font-size: 13px; }
+.vx .vx-from { font-size: 12px; color: var(--faint); margin: 4px 0 0; }
+
+/* 大きく開いたとき */
+.insp.wide .vx { font-size: 14.5px; }
+.vx svg .mu { fill: var(--muted); }
+.vx .warn-t { color: var(--warn); }

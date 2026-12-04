@@ -202,10 +202,12 @@ await check('T08', '検索欄は 1 つ：/・Ctrl+K・↑↓・Enter・Esc・IME
 
 await check('T09/T15', '本文・外部リンク・サニタイズ・パス', async () => {
   await page.goto(BASE + '#/library?sel=' + P.withExt);
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => window.__kl.visual && window.__kl.visual.ready(), null, { timeout: 8000 });
+  await page.waitForTimeout(300);
   await page.click('[data-tab="body"]');
-  const links = await page.$$eval('#inspector .body-md a[href^="http"]', (as) => as.every((a) => a.rel.indexOf('noopener') >= 0 && a.target === '_blank'));
-  assert(links, '外部リンクに noopener がない');
+  await page.waitForSelector('#inspector .vx a[href^="http"]', { timeout: 5000 });
+  const bad = await page.$$eval('#inspector .tab-panel a[href^="http"]', (as) => (as.length ? as.filter((a) => !/noopener/.test(a.getAttribute('rel') || '') || a.getAttribute('target') !== '_blank').map((a) => a.outerHTML.slice(0, 120)) : ['リンク 0 件']));
+  assert(!bad.length, '外部リンクに noopener がない: ' + bad.join(' / '));
   const x = await page.evaluate(async () => {
     const mod = await import('/js/views/inspector.js');
     const e = window.__kl.entry(window.__kl.state.sel);
@@ -396,6 +398,69 @@ await check('T20', '詳細パネルの幅変更（ドラッグ・保存）と大
   assert(Math.abs(wb - w1) < 2, 'Esc で元に戻らない ' + wb);
   await page.dblclick('#inspResizer');
   return `${Math.round(w0)}px → ${Math.round(w1)}px（保存）→ 大きく開く ${Math.round(wm)}px → Esc で戻る`;
+});
+
+await check('T22', '本文の整理表示（図解・自動整形・元の文章）と図解の無害化', async () => {
+  // 図解がある項目と無い項目を実行時に選ぶ
+  const ids = await page.evaluate(async () => {
+    const app = window.__kl;
+    await app.visual.load();
+    const m = app.model;
+    const withV = m.index.entries.find((e) => m.sections.get(e.id) && app.visual.status(e.id, m.sections.get(e.id).markdown) === 'fresh');
+    const noV = m.index.entries.find((e) => m.sections.get(e.id) && !app.visual.info(e.id) && /\*\*評価/.test(m.sections.get(e.id).markdown));
+    return { v: withV && withV.id, n: noV && noV.id, count: app.visual.count() };
+  });
+  assert(ids.v && ids.n, '図解あり／なしの項目が見つからない ' + JSON.stringify(ids));
+  await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('kl.prefs')); p.bodyMode = 'visual'; localStorage.setItem('kl.prefs', JSON.stringify(p)); window.__kl.prefs.bodyMode = 'visual'; });
+  await page.goto(BASE + '#/library?sel=' + ids.v);
+  await page.click('[data-tab="body"]');
+  await page.waitForSelector('#inspector article.vx svg', { timeout: 8000 });
+  const hand = await page.evaluate(() => {
+    const a = document.querySelector('#inspector article.vx');
+    const ids = [...a.querySelectorAll('[id]')].map((x) => x.id);
+    const svg = a.querySelector('svg');
+    const st = getComputedStyle(svg.querySelector('text'));
+    return { allPrefixed: ids.every((x) => x.indexOf('vx-') === 0), svgW: svg.getBoundingClientRect().width, textStroke: st.stroke, over: a.scrollWidth > a.clientWidth + 1 };
+  });
+  assert(hand.allPrefixed, 'ID に接頭辞が付いていない');
+  assert(hand.textStroke === 'none', '図の文字に線がかかる: ' + hand.textStroke);
+  assert(hand.svgW > 200 && !hand.over, '図の幅がおかしい ' + JSON.stringify(hand));
+  // 元の文章に切り替え、設定が保存される
+  await page.click('[data-act="body-mode"][data-mode="raw"]');
+  await page.waitForSelector('#inspector .body-md', { timeout: 3000 });
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('kl.prefs')).bodyMode);
+  assert(saved === 'raw', '表示の切り替えが保存されない');
+  await page.click('[data-act="body-mode"][data-mode="visual"]');
+  // 図解の無い項目は自動整形（評価は棒、基本情報は畳む）
+  await page.goto(BASE + '#/library?sel=' + ids.n);
+  await page.click('[data-tab="body"]');
+  await page.waitForSelector('#inspector .vx .vx-scores', { timeout: 5000 });
+  // 無害化：危険な要素・属性は消え、存在しない項目へのリンクは文字になる
+  const san = await page.evaluate(async () => {
+    const { sanitizeVisual } = await import('/js/kb/visual.js');
+    const out = sanitizeVisual('<article class="vx"><script>alert(1)</script><style>*{}</style><p style="color:red" onclick="x()">a</p><img src=x onerror=alert(2)><svg viewBox="0 0 10 10"><defs><marker id="m"><path d="M0,0"/></marker></defs><use href="#m"/><foreignObject><div>x</div></foreignObject><path marker-end="url(#m)"/></svg><a href="javascript:alert(3)">j</a><a href="#" data-sel="__none__">n</a></article>', (id) => id !== '__none__');
+    return out;
+  });
+  assert(!/<script|<style|style=|onclick|onerror|<img|<use|foreignObject|javascript:|data-sel="__none__"/i.test(san), '無害化の漏れ: ' + san);
+  assert(/marker-end="url\(#vx-m\)"/.test(san) && /id="vx-m"/.test(san), 'ID の付け替えが合わない: ' + san);
+  // コードの行分け：320px 幅で横スクロールせず、コピーされる文字列は元のまま
+  const code = await page.evaluate(async () => {
+    const { splitCodeLines } = await import('/js/util.js');
+    const src = '{\n  "a": "' + 'x'.repeat(120) + '"\n\n}\n';
+    const box = document.createElement('div');
+    box.className = 'vx';
+    box.style.width = '320px';
+    box.innerHTML = '<pre><code></code></pre>';
+    box.querySelector('code').textContent = src;
+    document.body.appendChild(box);
+    splitCodeLines(box);
+    const pre = box.querySelector('pre');
+    const r = { same: pre.querySelector('code').textContent === src, lines: pre.querySelectorAll('.code-ln').length, scroll: pre.scrollWidth > pre.clientWidth + 1 };
+    box.remove();
+    return r;
+  });
+  assert(code.same && code.lines === 4 && !code.scroll, 'コードの行分けが合わない: ' + JSON.stringify(code));
+  return `図解 ${ids.count} 件。図解あり・自動整形・元の文章の切り替えと保存、無害化（script/style/on*/img/use/foreignObject/javascript:）、コードの折り返し`;
 });
 
 await check('T21', 'アクセシビリティ（axe-core・WCAG 2.1 AA）', async () => {

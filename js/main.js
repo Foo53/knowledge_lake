@@ -4,6 +4,7 @@ import { $, $$, toast, esc } from './util.js';
 import { getSettings, isConfigured, backend, data as notesData, loadCached, refresh, refreshInboxCount, flushQueue } from './store.js';
 import { parseHash, toHash, emptyState, hasFilters, clearFilters, loadPrefs, savePrefs, PRESETS } from './state.js';
 import { loadKnowledge } from './kb/repository.js';
+import { createVisualStore } from './kb/visual.js';
 import { relationsOf, normText, stats } from './kb/core.js';
 import { GENRES, genreInfo } from './kb/genres.js';
 import { searchEntries } from './kb/search.js';
@@ -144,6 +145,11 @@ async function loadData() {
   app.loading = { phase: 'index', done: 0, total: 0, error: null };
   renderStatus();
   const sourceKey = s.source === 'local' ? 'local' : `gh:${s.owner}/${s.repo}@${s.branch}`;
+  // 本文の図解（visual/）の一覧。無ければ自動整形だけになる
+  app.visual = createVisualStore(backend(s));
+  app.visual.load().then(() => {
+    if (!stale() && app.state.sel) renderInsp();
+  });
   try {
     const full = await loadKnowledge({
       backend: backend(s),
