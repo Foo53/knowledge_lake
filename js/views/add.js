@@ -36,7 +36,7 @@ export function renderAdd(root) {
   root.innerHTML = `
     <section class="form">
       <h1>受け箱に追加</h1>
-      <p class="muted">家で <code>/ingest</code> を実行すると、要約・分類されて一覧に入ります。</p>
+      <p class="muted">毎週の自動更新（<code>/kb-update</code>）で読まれ、重複や古いものを除いてナレッジベースに追加されます。X などログインが要るページは、会話中の作業で読みます。</p>
       ${queued ? `<div class="notice">未送信が ${queued} 件あります（通信が戻ると自動で送ります） <button class="link" id="flush">今すぐ送る</button></div>` : ''}
       <label>URL<input id="url" type="url" inputmode="url" placeholder="https://..." value="${esc(url)}" required></label>
       <label>一言メモ（任意）<textarea id="memo" rows="3" placeholder="何が気になったか、どこが面白そうか"></textarea></label>
