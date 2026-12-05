@@ -19,6 +19,7 @@ import { renderList } from './views/list.js';
 import { renderDetail } from './views/detail.js';
 import { renderAdd, takeShareParams } from './views/add.js';
 import { renderSettings } from './views/settings.js';
+import { renderHelp } from './views/help.js';
 
 const shell = $('#shell');
 const viewEl = $('#view');
@@ -328,7 +329,7 @@ function renderGate() {
   viewEl.innerHTML = `<div class="page"><div class="empty-state">
     <h2>はじめに</h2>
     <p>データリポジトリとアクセストークンを登録してください。${local ? '<br>この PC では dev-server 経由で隣のフォルダ（knowledge_lake_data）を読めます。' : ''}</p>
-    <p><a class="btn primary" href="#/settings">設定を開く</a></p>
+    <p><a class="btn primary" href="#/settings">設定を開く</a> <a class="btn" href="#/help">使い方</a></p>
   </div></div>`;
 }
 
@@ -349,10 +350,11 @@ function renderLegacy(l) {
   viewEl.className = 'view';
   viewEl.innerHTML = '<div class="legacy" id="legacyRoot"></div>';
   const root = $('#legacyRoot');
-  if (!isConfigured() && l.view !== 'settings') return renderGate();
+  if (!isConfigured() && l.view !== 'settings' && l.view !== 'help') return renderGate();
   if (l.view === 'note') renderDetail(root, l.arg);
   else if (l.view === 'add') renderAdd(root);
   else if (l.view === 'settings') renderSettings(root, app);
+  else if (l.view === 'help') renderHelp(root);
   else renderList(root);
   root.addEventListener('kl:reload', () => syncNotes());
   if ((l.view === 'notes' || l.view === 'note') && !legacySynced) {

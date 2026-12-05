@@ -623,3 +623,21 @@ mark { background: rgba(121, 201, 214, 0.25); color: inherit; border-radius: 2px
 .gx-label.is-new .gx-t::before { content: "★ "; color: var(--new); text-shadow: 0 0 6px rgba(255, 211, 107, 0.45); }
 .gx-label.is-new { border-color: rgba(255, 211, 107, 0.55); }
 .nav-new { margin-left: 6px; padding: 0 5px; border-radius: 8px; font: 600 11px var(--mono); color: #1B1405; background: var(--new); vertical-align: 1px; }
+
+/* 使い方 */
+.help { line-height: 1.7; }
+.help h3 { margin: 18px 0 6px; }
+.help p { margin: 6px 0; }
+.hp-list { margin: 6px 0; padding-left: 1.2em; }
+.hp-list li { margin: 3px 0; }
+.hp-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 4px; }
+.hp-flow > span { border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; background: rgba(16, 37, 47, 0.6); font-size: 13px; }
+.hp-flow > i { font-style: normal; color: var(--muted); }
+.hp-cmd { display: flex; align-items: center; gap: 10px; margin: 6px 0; padding: 6px 10px; border: 1px solid var(--line-soft); border-radius: 8px; background: rgba(5, 13, 20, 0.6); }
+.hp-cmd code { flex: 1; background: none !important; padding: 0 !important; overflow-wrap: anywhere; }
+.hp-copy { font-size: 12px; white-space: nowrap; }
+.hp-table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 6px 0; }
+.hp-table td { border-top: 1px solid var(--line-soft); padding: 6px 8px; vertical-align: top; }
+.hp-table td:first-child { white-space: nowrap; width: 1%; }
+.help kbd { font-family: var(--mono); font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+@media (max-width: 600px) { .hp-table td:first-child { white-space: normal; } }
