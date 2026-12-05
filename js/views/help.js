@@ -32,7 +32,7 @@ export function renderHelp(root) {
       <p class="muted">調べ済みの範囲を確かめてから、足りない部分だけを調べて追加します。</p>
 
       <h3>Claude Code で</h3>
-      <p><code>knowledge_lake_data</code> フォルダで <code>claude</code> を起動してから打ちます（ほかのフォルダでは <code>/kb-update</code> が出ません）。</p>
+      <p><code>knowledge_lake_data</code> フォルダで <code>claude --add-dir ..\knowledge_lake</code> と起動してから打ちます（アプリの開発も同じ窓でできます）。ほかのフォルダでは <code>/kb-update</code> が出ません。</p>
       <table class="hp-table">
         <tbody>
           <tr><td><code>/kb-update</code></td><td>現状と、次にやるとよい更新</td></tr>
@@ -52,7 +52,7 @@ export function renderHelp(root) {
 
       <h2>困ったとき</h2>
       <ul class="hp-list">
-        <li><b><code>/kb-update</code> が出ない</b>：起動したフォルダが違う（<code>knowledge_lake_data</code> で起動）</li>
+        <li><b><code>/kb-update</code> が出ない</b>：起動したフォルダが違う。<code>/cd</code> で <code>knowledge_lake_data</code> へ移るか、そこで起動し直す</li>
         <li><b>X の URL が受け箱に残る</b>：<code>claude --chrome</code> で <code>/kb-update inbox all</code></li>
         <li><b>★ をまとめて消したい</b>：発見 →「★ 新着」→「すべて既読にする」</li>
         <li><b>新しい項目が出ない</b>：ページを再読み込み</li>
