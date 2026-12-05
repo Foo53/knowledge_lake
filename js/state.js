@@ -88,7 +88,7 @@ export const PRESETS = {
 };
 const PDEF = {
   preset: 'balanced', graphIntensity: 0.85, uiGlow: 0.2, particles: true, quality: 'auto',
-  favorites: [], recent: [], inspector: true, sidebar: true, hintSeen: false,
+  favorites: [], recent: [], seenNew: [], inspector: true, sidebar: true, hintSeen: false,
 };
 
 export function loadPrefs() {

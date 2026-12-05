@@ -72,6 +72,7 @@ export function normalizeIndex(raw) {
       tags,
       verified: str(e.verified) || '未確認',
       updated: str(e.updated),
+      added: str(e.added), // 新しく加わった日（build-index.mjs が付ける。以前からある項目には無い）
     };
     if (e.file && !entry.file) issues.push(`${id}: file のパスが不正なため無視しました`);
     entry._hay = {

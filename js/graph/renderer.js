@@ -809,7 +809,7 @@ export function createRenderer(host, handlers) {
         view.labelIds.forEach((id, rank) => {
           if (id === view.selected) return;
           const n = nodes[byId.get(id)];
-          if (n && n.vis) want.push({ id, x: n.sx + 10, y: n.sy, title: n.title, sub: '', kind: 'right item', color: n.color, prio: 45 - rank * 0.01 });
+          if (n && n.vis) want.push({ id, x: n.sx + 10, y: n.sy, title: n.title, sub: '', kind: 'right item', color: n.color, prio: 45 - rank * 0.01, isNew: Boolean(view.newIds && view.newIds.has(id)) });
         });
       }
       clusters.forEach((c) => {
@@ -822,7 +822,7 @@ export function createRenderer(host, handlers) {
         const isCenter = d < 40;
         want.push({
           cluster: c.genre, x: p.x + (isCenter ? 0 : (dx / d) * off), y: p.y + (isCenter ? -off * 0.2 : (dy / d) * off),
-          title: c.name, sub: `${c.count} 件`, kind: 'cluster', color: c.color, prio: (view.labelIds && view.labelIds.length ? 20 : 50) + c.count / 10, anchorX: p.x, anchorY: p.y,
+          title: c.name, sub: view.newGenres && view.newGenres.get(c.genre) ? `${c.count} 件・新着 ${view.newGenres.get(c.genre)}` : `${c.count} 件`, kind: 'cluster', color: c.color, isNew: Boolean(view.newGenres && view.newGenres.has(c.genre)), prio: (view.labelIds && view.labelIds.length ? 20 : 50) + c.count / 10, anchorX: p.x, anchorY: p.y,
         });
       });
     }
@@ -839,7 +839,7 @@ export function createRenderer(host, handlers) {
       el.querySelector('.gx-t').textContent = tl;
       el.querySelector('.gx-s').textContent = w.sub || '';
       el.querySelector('.gx-dot').style.background = w.color;
-      el.className = `gx-label ${w.kind}`;
+      el.className = `gx-label ${w.kind}${w.isNew ? ' is-new' : ''}`;
       if (w.cluster) {
         el.dataset.cluster = w.cluster;
         delete el.dataset.id;
@@ -849,7 +849,7 @@ export function createRenderer(host, handlers) {
         delete el.dataset.cluster;
         el.title = w.title;
       }
-      const [wpx, hpx] = measure(el, w.kind + '|' + tl + '|' + (w.sub || ''));
+      const [wpx, hpx] = measure(el, w.kind + '|' + tl + '|' + (w.sub || '') + (w.isNew ? '|new' : ''));
       const overlaps = (box) => boxes.concat(reserved).some((b) => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]));
       const y0 = w.kind === 'center' ? w.y : w.y - hpx / 2;
       const isLeft = w.kind.indexOf('left') === 0;

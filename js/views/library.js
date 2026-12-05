@@ -16,6 +16,7 @@ const COLS = [
 ];
 
 export const PRESET_DEFS = {
+  new: { label: '★ 新着', desc: 'ナレッジベースに新しく加わった項目（新しい順、最大 100 件）。★ はこの端末でまだ開いていない項目で、開くと消えます。', fresh: true },
   top: { label: '評価上位', desc: '実用性 5 かつ「文献確認」の項目。実用性 → 有用性の順。', fn: (e) => e.scores[0] === 5 && e.verified === '文献確認', sort: (a, b) => (b.scores[1] || 0) - (a.scores[1] || 0) },
   future: { label: '将来性・独自性', desc: '将来性 5 かつ独自性 4 以上。', fn: (e) => e.scores[4] === 5 && (e.scores[5] || 0) >= 4 },
   hubs: { label: '関係の多い項目', desc: '明示リンクと推定関係の相手が多い順（上位 40 件）。', hubs: true },
@@ -73,15 +74,22 @@ export function mountLibrary(root, app, name) {
   </div>`;
   const $ = (s) => root.querySelector(s);
   let current = [];
+  // 指定が無ければ、まだ開いていない新着があるときは「新着」、無ければ「評価上位」
+  const defaultPreset = app.newIds().size ? 'new' : 'top'; // 開いた時点で決める（閲覧中に既読になっても切り替わらない）
+  const presetKey = (s) => (Object.prototype.hasOwnProperty.call(PRESET_DEFS, s.preset) ? s.preset : defaultPreset);
 
   function compute(s) {
     if (!isDiscover) return sortList(app.filtered(s), s.sort, s.dir, app);
-    const p = Object.prototype.hasOwnProperty.call(PRESET_DEFS, s.preset) ? PRESET_DEFS[s.preset] : PRESET_DEFS.top;
+    const p = PRESET_DEFS[presetKey(s)];
     const all = app.model.index.entries;
     if (p.hubs) return all.slice().sort((a, b) => (app.model.degree.get(b.id) || 0) - (app.model.degree.get(a.id) || 0)).slice(0, 40);
     if (p.isolated) return all.filter((e) => !app.model.degree.get(e.id));
     if (p.fav) return app.prefs.favorites.map((id) => app.entry(id)).filter(Boolean);
     if (p.recent) return app.prefs.recent.map((id) => app.entry(id)).filter(Boolean);
+    if (p.fresh) {
+      // 開いても並びが変わらないよう、未読かどうかでは並べ替えない
+      return all.filter((e) => e.added).sort((a, b) => (a.added < b.added ? 1 : a.added > b.added ? -1 : 0) || (b.scores[0] || 0) - (a.scores[0] || 0) || (a.title < b.title ? -1 : 1)).slice(0, 100);
+    }
     const list = all.filter(p.fn);
     return p.sort ? list.sort(p.sort) : sortList(list, 'score', 'desc', app);
   }
@@ -93,7 +101,7 @@ export function mountLibrary(root, app, name) {
       const why = current.reasons && current.reasons.get(e.id);
       return `<tr class="row" data-id="${esc(e.id)}" aria-selected="${sel}" tabindex="${sel || (!s.sel && i === 0) ? 0 : -1}">
         <td><button class="fav" type="button" data-fav="${esc(e.id)}" aria-pressed="${app.isFavorite(e.id)}" aria-label="お気に入り">${app.isFavorite(e.id) ? '★' : '☆'}</button></td>
-        <td><div class="cell-title"><b>${esc(e.title)}</b><span class="desc" title="${esc(e.oneLine)}">${esc(e.oneLine)}</span>${why ? `<span class="small" style="color:var(--faint)">一致：${esc(why.join('・'))}</span>` : ''}<span class="cell-sub"><span class="chip">${esc(e.types[0] || '—')}</span><span class="mat mat-${esc(e.maturity)}">${esc(e.maturity)}</span></span></div></td>
+        <td><div class="cell-title"><b>${app.newMark(app.isNew(e.id))}${esc(e.title)}</b><span class="desc" title="${esc(e.oneLine)}">${esc(e.oneLine)}</span>${why ? `<span class="small" style="color:var(--faint)">一致：${esc(why.join('・'))}</span>` : ''}<span class="cell-sub"><span class="chip">${esc(e.types[0] || '—')}</span><span class="mat mat-${esc(e.maturity)}">${esc(e.maturity)}</span></span></div></td>
         <td class="col-type"><span class="chip">${esc(e.types[0] || '—')}</span></td>
         <td><span class="cell-genre"><span class="gdot${g.doc ? ' sq' : ''}" style="--g:${g.ui}"></span>${esc(g.short)}</span></td>
         <td class="col-tags"><div class="cell-tags">${e.tags.slice(0, 3).map((t) => `<button type="button" class="tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div></td>
@@ -106,7 +114,7 @@ export function mountLibrary(root, app, name) {
   }
   function cardsHtml(list, s) {
     return list.map((e) => `<li><button type="button" data-id="${esc(e.id)}" aria-selected="${e.id === s.sel}">
-      <span class="t">${esc(e.title)}</span><span class="s">${esc(e.oneLine)}</span>
+      <span class="t">${app.newMark(app.isNew(e.id))}${esc(e.title)}</span><span class="s">${esc(e.oneLine)}</span>
       <span class="m"><span class="cell-genre"><span class="gdot" style="--g:${app.genre(e.genre).ui}"></span>${esc(app.genre(e.genre).short)}</span><span class="ver ver-${esc(e.verified)}">${esc(e.verified)}</span><span>実用性 ${e.scores[0] == null ? '—' : e.scores[0]}/5</span></span>
     </button></li>`).join('');
   }
@@ -133,9 +141,12 @@ export function mountLibrary(root, app, name) {
         if (ar) ar.textContent = on ? (s.dir === 'asc' ? '▲' : '▼') : '';
       });
     } else {
-      const key = Object.prototype.hasOwnProperty.call(PRESET_DEFS, s.preset) ? s.preset : 'top';
+      const key = presetKey(s);
       root.querySelectorAll('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === key)));
-      $('#presetDesc').textContent = `条件：${PRESET_DEFS[key].desc}`;
+      const n = app.newIds().size;
+      const nb = root.querySelector('[data-preset="new"]');
+      if (nb) nb.textContent = n ? `★ 新着 ${n}` : '★ 新着';
+      $('#presetDesc').innerHTML = `条件：${esc(PRESET_DEFS[key].desc)}${key === 'new' && n ? ' <button class="btn sm ghost" type="button" data-act="seen-all">すべて既読にする</button>' : ''}`;
     }
     const all = app.model.index.entries.length;
     $('#resLine').innerHTML = total
@@ -145,7 +156,7 @@ export function mountLibrary(root, app, name) {
       $('#libBody').innerHTML = '';
       $('#libCards').innerHTML = '';
       $('#pager').innerHTML = '';
-      $('#resLine').innerHTML = `<div class="empty-state" style="width:100%"><h2>該当する項目がありません</h2><p>${isDiscover ? 'この条件に合う項目はまだありません。' : '条件を減らすか、別のキーワード（英語名・タグ名など）で試してください。'}</p>${!isDiscover && app.hasFilters() ? '<button class="btn primary" type="button" data-act="clear">条件をすべて解除</button>' : ''}</div>`;
+      $('#resLine').innerHTML = `<div class="empty-state" style="width:100%"><h2>該当する項目がありません</h2><p>${isDiscover ? (presetKey(app.state) === 'new' ? 'まだ新しく加わった項目はありません。' : 'この条件に合う項目はまだありません。') : '条件を減らすか、別のキーワード（英語名・タグ名など）で試してください。'}</p>${!isDiscover && app.hasFilters() ? '<button class="btn primary" type="button" data-act="clear">条件をすべて解除</button>' : ''}</div>`;
       return;
     }
     $('#libBody').innerHTML = rowsHtml(slice, s);
@@ -198,6 +209,7 @@ export function mountLibrary(root, app, name) {
       app.go({ sort: k, dir: s.sort === k ? (s.dir === 'asc' ? 'desc' : 'asc') : k === 'title' || k === 'genre' ? 'asc' : 'desc' }, { replace: true });
       return;
     }
+    if (t.closest('[data-act="seen-all"]')) return app.markAllSeen();
     if (handleChipClick(e, app)) return;
     const pg = t.closest('[data-page]');
     if (pg && !pg.disabled) {

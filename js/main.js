@@ -75,6 +75,45 @@ app.isFavorite = (id) => app.prefs.favorites.indexOf(id) >= 0;
 
 app.entry = (id) => (app.model ? app.model.index.byId.get(id) : null);
 
+// ---------- 新着（まだ開いていない新しい項目） ----------
+// 索引の added（build-index.mjs が新しく加わった項目に付ける日付）がある項目のうち、この端末でまだ開いていないもの。
+// 開いた（選択した）ら既読として端末に保存する。
+let newCache = null; // { key, ids:Set, genres:Map(genre -> 件数) }
+function newInfo() {
+  const m = app.model;
+  const key = (m ? m.index.entries.length + ':' + m.index.generatedAt : '') + '|' + app.prefs.seenNew.length;
+  if (newCache && newCache.key === key) return newCache;
+  const seen = new Set(app.prefs.seenNew);
+  const ids = new Set();
+  const genres = new Map();
+  if (m) {
+    m.index.entries.forEach((e) => {
+      if (!e.added || seen.has(e.id)) return;
+      ids.add(e.id);
+      genres.set(e.genre, (genres.get(e.genre) || 0) + 1);
+    });
+  }
+  newCache = { key, ids, genres };
+  return newCache;
+}
+app.isNew = (id) => newInfo().ids.has(id);
+app.newIds = () => newInfo().ids;
+app.newGenres = () => newInfo().genres;
+app.newMark = (on) => (on ? '<span class="new-mark" title="新着（まだ開いていない）" aria-label="新着">★</span>' : '');
+function markSeen(ids) {
+  const add = ids.filter((id) => app.isNew(id));
+  if (!add.length) return false;
+  app.prefs.seenNew = app.prefs.seenNew.concat(add);
+  savePrefs(app.prefs);
+  return true;
+}
+app.markAllSeen = () => {
+  if (markSeen([...app.newIds()])) {
+    renderGenres();
+    render();
+  }
+};
+
 app.relations = (id) => {
   if (!app.model) return [];
   const key = id + '|' + app.state.rel + '|' + app.model.edges.length;
@@ -236,8 +275,22 @@ function renderGenres() {
   const known = GENRES.filter((g) => counts.has(g.id));
   const unknown = [...counts.keys()].filter((g) => !GENRES.some((x) => x.id === g)).map((g) => genreInfo(g));
   $('#genreCount').textContent = String(counts.size);
-  ul.innerHTML = known.concat(unknown).map((g) => `<li><button type="button" data-genre="${esc(g.id)}" aria-pressed="${sel.has(g.id)}" title="${esc(g.name)}で絞り込み">
-      <span class="gdot${g.doc ? ' sq' : ''}" style="--g:${g.ui}"></span><span>${esc(g.short)}</span><span class="cnt">${counts.get(g.id)}</span></button></li>`).join('');
+  const fresh = app.newGenres();
+  ul.innerHTML = known.concat(unknown).map((g) => `<li><button type="button" data-genre="${esc(g.id)}" aria-pressed="${sel.has(g.id)}" title="${esc(g.name)}で絞り込み${fresh.get(g.id) ? `（新着 ${fresh.get(g.id)} 件）` : ''}">
+      <span class="gdot${g.doc ? ' sq' : ''}" style="--g:${g.ui}"></span><span>${app.newMark(fresh.has(g.id))}${esc(g.short)}</span><span class="cnt">${counts.get(g.id)}</span></button></li>`).join('');
+  // 発見ページへのリンクに新着の件数
+  const n = app.newIds().size;
+  $$('[data-view="discover"]').forEach((a) => {
+    let b = a.querySelector('.nav-new');
+    if (!n) return b && b.remove();
+    if (!b) {
+      b = document.createElement('span');
+      b.className = 'nav-new';
+      (a.querySelector('.nv > span') || a.querySelector('span')).appendChild(b);
+    }
+    b.textContent = `★${n}`;
+    b.title = `新着 ${n} 件（発見 → 新着）`;
+  });
 }
 
 function renderNav() {
@@ -347,6 +400,8 @@ export function render() {
   }
   const prev = app.state;
   app.state = s;
+  // 新着の項目を開いたら既読にする（URL から直接開いた場合も含む）
+  if (s.sel && app.model && markSeen([s.sel])) renderGenres();
   shell.dataset.view = s.view;
   if (prev.sel !== s.sel) inspAside.classList.remove('expanded');
   search.sync();

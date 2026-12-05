@@ -139,8 +139,15 @@ export function mountGalaxy(root, app) {
     const filteredList = app.hasFilters() ? app.filtered(s) : null;
     const filtered = filteredList ? new Set(filteredList.map((e) => e.id)) : null;
     const v = { mode: s.mode, selected: s.sel || null, cluster: s.cl || null, filtered, related: new Map(), focus: null, labelIds: null };
-    if (filteredList && !s.sel && filteredList.length <= 150) v.labelIds = filteredList.slice().sort(byScore(app)).slice(0, 40).map((e) => e.id);
+    if (filteredList && !s.sel && filteredList.length <= 150) {
+      // 名前を出す星は、新着（まだ開いていない項目）を優先し、次に実用性の高い順
+      const fresh = (e) => (app.isNew(e.id) ? 1 : 0);
+      const byS = byScore(app);
+      v.labelIds = filteredList.slice().sort((a, b) => fresh(b) - fresh(a) || byS(a, b)).slice(0, 40).map((e) => e.id);
+    }
     v.filteredList = filteredList;
+    v.newIds = app.newIds();
+    v.newGenres = app.newGenres();
     if (s.sel && app.entry(s.sel)) {
       const rels = app.relations(s.sel);
       const limit = 30 + s.more * 30;
@@ -165,7 +172,7 @@ export function mountGalaxy(root, app) {
   function row(e, meta) {
     const g = app.genre(e.genre);
     return `<li><button type="button" class="gl-row" data-id="${esc(e.id)}" aria-current="${e.id === app.state.sel}">
-      <span class="gdot${g.doc ? ' sq' : ''}" style="--g:${g.ui}"></span><span class="gl-t">${esc(e.title)}</span><span class="gl-m">${meta}</span></button></li>`;
+      <span class="gdot${g.doc ? ' sq' : ''}" style="--g:${g.ui}"></span><span class="gl-t">${app.newMark(app.isNew(e.id))}${esc(e.title)}</span><span class="gl-m">${meta}</span></button></li>`;
   }
   function renderList(s, v) {
     const m = app.model;
@@ -187,7 +194,10 @@ export function mountGalaxy(root, app) {
       html = GROUPS.filter(([k]) => groups.get(k).length).map(([k, label, desc]) => `<div class="gl-group"><h3 title="${esc(desc)}"><span class="gl-ln ${k === 'tag_similarity' ? 'dash' : ''}"></span>${esc(label)}<small>${groups.get(k).length}</small></h3>
         <ul>${groups.get(k).map(({ o }) => row(o, esc(app.genre(o.genre).short))).join('')}</ul></div>`).join('');
     } else if (v.filteredList) {
-      const list = v.filteredList.slice().sort(byScore(app));
+      const isNew = (x) => (app.isNew(x.id) ? 1 : 0);
+      const byS = byScore(app);
+      // 新着（まだ開いていない項目）を先頭に
+      const list = v.filteredList.slice().sort((a, b) => isNew(b) - isNew(a) || byS(a, b));
       title = '該当する項目';
       count = String(list.length);
       hint = list.length ? '実用性の高い順。名前に触れると星が光り、押すと関係を表示します。' : '該当する項目がありません。上の条件を外してください。';
@@ -198,9 +208,11 @@ export function mountGalaxy(root, app) {
       count = String(counts.size);
       hint = '分類を選ぶと、その星団に近づいて中の項目がここに並びます。';
       const ids = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a));
+      const fresh = app.newGenres();
+      if (fresh.size) hint += ` ★ は新着（まだ開いていない項目）がある分類です。`;
       html = `<ul>${ids.map((id) => {
         const g = app.genre(id);
-        return `<li><button type="button" class="gl-row" data-genre="${esc(id)}"><span class="gdot${g.doc ? ' sq' : ''}" style="--g:${g.ui}"></span><span class="gl-t">${esc(g.name)}</span><span class="gl-m mono">${counts.get(id)}</span></button></li>`;
+        return `<li><button type="button" class="gl-row" data-genre="${esc(id)}"${fresh.get(id) ? ` title="新着 ${fresh.get(id)} 件"` : ''}><span class="gdot${g.doc ? ' sq' : ''}" style="--g:${g.ui}"></span><span class="gl-t">${app.newMark(fresh.has(id))}${esc(g.name)}</span><span class="gl-m mono">${counts.get(id)}</span></button></li>`;
       }).join('')}</ul>`;
     }
     $('#gxListTitle').textContent = title;
