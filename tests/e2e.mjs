@@ -463,6 +463,28 @@ await check('T22', '本文の整理表示（図解・自動整形・元の文章
   return `図解 ${ids.count} 件。図解あり・自動整形・元の文章の切り替えと保存、無害化（script/style/on*/img/use/foreignObject/javascript:）、コードの折り返し`;
 });
 
+await check('T23', 'スマホ幅で詳細シートの中身がスクロールできる', async () => {
+  const p = await newPage({ width: 390, height: 844 });
+  const bad = [];
+  for (const r of ['#/library?sel=' + P.mid, '#/galaxy?sel=' + P.mid]) {
+    await p.goto(BASE + r);
+    await ready(p);
+    await p.waitForTimeout(400);
+    const o = await p.evaluate(() => {
+      const a = document.querySelector('#inspector');
+      const b = document.querySelector('#inspBody');
+      b.scrollTop = 120;
+      const top = b.scrollTop;
+      b.scrollTop = 0;
+      return { sheet: a.clientHeight, body: b.clientHeight, content: b.scrollHeight, top };
+    });
+    if (o.body > o.sheet + 1 || (o.content > o.body && o.top === 0)) bad.push(`${r} ${JSON.stringify(o)}`);
+  }
+  await p.context().close();
+  assert(!bad.length, bad.join('\n'));
+  return '一覧・グラフとも、シートの高さに収まりスクロールする';
+});
+
 await check('T21', 'アクセシビリティ（axe-core・WCAG 2.1 AA）', async () => {
   const src = await fs.readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
   const out = [];

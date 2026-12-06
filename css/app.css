@@ -591,7 +591,9 @@ mark { background: rgba(121, 201, 214, 0.25); color: inherit; border-radius: 2px
   .lib-cards .t { font-weight: 600; font-size: 15.5px; }
   .lib-cards .s { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lib-cards .m { display: flex; gap: 8px; font-size: 12px; align-items: center; flex-wrap: wrap; }
-  .inspector { top: auto; left: 0; right: 0; width: auto; bottom: calc(60px + env(safe-area-inset-bottom)); max-height: 72vh; border-left: 0; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; z-index: 25; }
+  .inspector { top: auto; left: 0; right: 0; width: auto; bottom: calc(60px + env(safe-area-inset-bottom)); max-height: 72vh; border-left: 0; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; z-index: 25; display: flex; flex-direction: column; }
+  /* シートは max-height だけで高さが決まらないため height:100% が効かない。flex で残りの高さに収めてスクロールさせる */
+  .insp-body { height: auto; flex: 1 1 auto; min-height: 0; }
   .insp-sheet-handle { display: block; width: 100%; height: 22px; border: 0; background: none; cursor: pointer; position: relative; margin: -8px 0 -6px; }
   .insp-sheet-handle::before { content: ""; position: absolute; left: 50%; top: 9px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: var(--line); }
   .shell[data-view="galaxy"] .inspector:not(.expanded) { max-height: 38vh; }
