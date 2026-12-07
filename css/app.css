@@ -529,6 +529,11 @@ mark { background: rgba(121, 201, 214, 0.25); color: inherit; border-radius: 2px
 .legacy .notice { margin: 6px 0; }
 .legacy .diag { margin-top: 8px; font-size: 13px; }
 .legacy .back { font-size: 13px; }
+.legacy .inbox-card { display: grid; gap: 8px; }
+.legacy .inbox-card:hover { border-color: var(--line-soft); }
+.legacy .inbox-url { overflow-wrap: anywhere; font-size: 13.5px; }
+.legacy .inbox-result { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.nav-count { margin-left: 6px; padding: 0 6px; border-radius: 8px; font: 600 11px var(--mono); color: var(--text); background: var(--elevated); vertical-align: 1px; }
 .legacy fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
 .legacy legend { color: var(--muted); font-size: 12.5px; padding: 0 4px; }
 

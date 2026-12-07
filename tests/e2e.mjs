@@ -74,8 +74,11 @@ await check('T02', '索引の解析（件数・分類・ID 重複なし）', asy
     const m = window.__kl.model;
     return { n: m.index.entries.length, g: window.__kl.stats.genres.size, q: m.index.quarantined.length, ex: m.explicit.length, tag: m.tag.edges.length, miss: (m.missingAnchors || []).length };
   });
-  assert(s.n === 815 && s.g === 14 && s.q === 0 && s.miss === 0, JSON.stringify(s));
-  return `815 件・14 分類・隔離 0・節の欠落 0・明示 ${s.ex}・推定 ${s.tag}`;
+  // 件数はデータが増えるたびに変わるので、索引ファイルの件数と一致するかで確かめる
+  const raw = await page.evaluate(async () => (await (await fetch('./__data/knowledge-base/index.json', { cache: 'no-store' })).json()));
+  const rawN = (raw.notes || raw.entries || []).length;
+  assert(rawN > 0 && s.n === rawN && s.g === 14 && s.q === 0 && s.miss === 0, JSON.stringify(Object.assign({ rawN }, s)));
+  return `${s.n} 件（索引と一致）・14 分類・隔離 0・節の欠落 0・明示 ${s.ex}・推定 ${s.tag}`;
 });
 
 await check('T04/T17', 'Galaxy → 分類 → 項目 → Focus → 戻る（URL・中心・復元）', async () => {
@@ -160,7 +163,8 @@ await check('T07', 'Library 検索・複合フィルター・件数一致・0 �
   await page.click('#resLine [data-act="clear"]');
   await page.waitForTimeout(400);
   assert((await page.$eval('#q', (el) => el.value)) === '', '解除で検索欄が空にならない');
-  assert((await page.evaluate(() => window.__kl.filtered().length)) === 815, '解除で全件に戻らない');
+  const all = await page.evaluate(() => window.__kl.model.index.entries.length);
+  assert((await page.evaluate(() => window.__kl.filtered().length)) === all, '解除で全件に戻らない');
   for (const q of ['動画', 'MCP', 'token-saving', P.mid]) {
     const n = await page.evaluate((q) => window.__kl.filtered(Object.assign({}, window.__kl.state, { q })).length, q);
     assert(n > 0, `${q} が 0 件`);
@@ -483,6 +487,32 @@ await check('T23', 'スマホ幅で詳細シートの中身がスクロールで
   await p.context().close();
   assert(!bad.length, bad.join('\n'));
   return '一覧・グラフとも、シートの高さに収まりスクロールする';
+});
+
+await check('T24', '受け箱画面に未処理の URL・メモ・件数が出る', async () => {
+  const p = await newPage({ width: 390, height: 844 });
+  // 受け箱の中身は架空のもので差し替える（実データを書き換えない）
+  await p.route('**/__data/inbox/', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(['t1.json', 't2.json']) }));
+  await p.route('**/__data/inbox/t1.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ url: 'https://example.com/a', memo: 'メモ<b>太字にならない</b>', createdAt: '2026-01-02T03:04:05+09:00' }) }));
+  await p.route('**/__data/inbox/t2.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ url: 'https://x.com/a/status/1', memo: '', createdAt: '2026-01-02T04:00:00+09:00', attempts: 1, lastError: '読めない' }) }));
+  await p.goto(BASE + '#/inbox');
+  await p.waitForSelector('#inboxPending .inbox-card', { timeout: 15000 });
+  const o = await p.evaluate(() => ({
+    cards: document.querySelectorAll('#inboxPending .inbox-card').length,
+    memo: (document.querySelector('#inboxPending .mymemo') || {}).innerHTML || '',
+    status: document.querySelector('#inboxStatus').textContent,
+    badge: (document.querySelector('[data-view=inbox] .nav-count') || {}).textContent || '',
+    overflow: document.documentElement.scrollWidth > innerWidth,
+  }));
+  const errs = p.errors.slice();
+  await p.context().close();
+  assert(o.cards === 2, `カードが ${o.cards} 件`);
+  assert(o.memo.indexOf('<b>') < 0 && o.memo.indexOf('&lt;b&gt;') >= 0, `メモがエスケープされていない: ${o.memo}`);
+  assert(/未処理 2 件/.test(o.status) && /ログインが要る/.test(o.status), `件数の表示: ${o.status}`);
+  assert(o.badge === '2', `サイドバーの件数: ${o.badge}`);
+  assert(!o.overflow, '横にはみ出している');
+  assert(!errs.length, errs.join(' | '));
+  return '2 件・メモはエスケープ・X の注意・サイドバーの件数 2';
 });
 
 await check('T21', 'アクセシビリティ（axe-core・WCAG 2.1 AA）', async () => {

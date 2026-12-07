@@ -19,13 +19,14 @@ export function renderHelp(root) {
 
       <h2>2. 増やす</h2>
       <div class="hp-flow" aria-label="URL がナレッジになるまで">
-        <span>URL を追加</span><i>→</i><span>受け箱</span><i>→</i><span>毎週月曜 7:00 の自動更新</span><i>→</i><span><span class="new-mark">★</span> 新着として表示</span>
+        <span>URL を追加</span><i>→</i><span><a href="#/inbox">受け箱</a></span><i>→</i><span>毎週月曜 7:00 の自動更新</span><i>→</i><span><span class="new-mark">★</span> 新着として表示</span>
       </div>
 
       <h3>気になる記事・リポジトリを取り込む</h3>
       <p>左メニュー「その他 → <a href="#/add">URL を追加</a>」に貼るだけ（スマホは共有メニューから）。待たずに取り込むときは下の「Claude Code で」の手順で：</p>
       ${cmd('/kb-update inbox all')}
       <p class="muted">X の投稿は自動更新では読めません。<code>claude --chrome</code> で起動して上を実行すると読めます。</p>
+      <p>送った URL と一言メモは「その他 → <a href="#/inbox">受け箱</a>」で確かめられます（未処理の一覧と、最近の処理の結果）。取り込まれた項目では、本文の「受け箱のメモ」にメモが残ります。</p>
 
       <h3>テーマを決めて調べる</h3>
       ${cmd('/kb-update topic Unity の自動テスト')}

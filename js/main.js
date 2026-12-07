@@ -1,5 +1,5 @@
 // 起動・状態・ルーティング。ビュー（Galaxy / Library / Discover / Workflows / Analytics / Timeline）と
-// 既存のノート画面（#/notes, #/note/:id, #/add, #/settings）を同じシェルの中で切り替える。
+// 既存のノート画面（#/notes, #/note/:id, #/add, #/inbox, #/settings）を同じシェルの中で切り替える。
 import { $, $$, toast, esc } from './util.js';
 import { getSettings, isConfigured, backend, data as notesData, loadCached, refresh, refreshInboxCount, flushQueue } from './store.js';
 import { parseHash, toHash, emptyState, hasFilters, clearFilters, loadPrefs, savePrefs, PRESETS } from './state.js';
@@ -18,6 +18,7 @@ import { mountSearch } from './views/search.js';
 import { renderList } from './views/list.js';
 import { renderDetail } from './views/detail.js';
 import { renderAdd, takeShareParams } from './views/add.js';
+import { renderInbox, updateInboxBadge } from './views/inbox.js';
 import { renderSettings } from './views/settings.js';
 import { renderHelp } from './views/help.js';
 
@@ -214,6 +215,8 @@ async function loadData() {
     full.sections.forEach((sec, id) => app.bodies.set(id, normText(sec.markdown)));
     setModel(full);
     app.loading.phase = 'done';
+    // サイドバーの「受け箱」に未処理の件数（失敗しても表示は続ける）
+    refreshInboxCount().then(updateInboxBadge).catch(() => {});
     if (full.failedFiles.length) toast(`${full.failedFiles.length} 個のファイルを読めませんでした（関係が一部欠けています）`, 'warn');
     if (full.fromCache) toast('データを取得できないため、前回保存した索引を表示しています', 'warn');
   } catch (e) {
@@ -353,6 +356,7 @@ function renderLegacy(l) {
   if (!isConfigured() && l.view !== 'settings' && l.view !== 'help') return renderGate();
   if (l.view === 'note') renderDetail(root, l.arg);
   else if (l.view === 'add') renderAdd(root);
+  else if (l.view === 'inbox') renderInbox(root, app);
   else if (l.view === 'settings') renderSettings(root, app);
   else if (l.view === 'help') renderHelp(root);
   else renderList(root);
@@ -375,6 +379,7 @@ async function syncNotes(quiet) {
           pill.textContent = `受け箱 ${n} 件（未処理）`;
           pill.hidden = !n;
         }
+        updateInboxBadge(n);
       })
       .catch(() => {});
     if (!quiet) toast('最新の状態にしました', 'ok');
